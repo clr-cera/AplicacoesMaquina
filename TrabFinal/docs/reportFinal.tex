@@ -40,7 +40,7 @@ Neste projeto, ``anúncio'' corresponde a segmentos da categoria \texttt{sponsor
 
 A detecção de comerciais em TV é um problema clássico, com datasets e métodos baseados em áudio, vídeo e modelos temporais [4, 5, 6, 7]. O cenário aqui é diferente: vídeos do YouTube, patrocínios inseridos pelo criador, anotações colaborativas e limites menos padronizados. Assim, os números deste trabalho não são diretamente comparáveis aos da literatura de comerciais de TV; a comparação é qualitativa.
 
-As contribuições são: (i) um subconjunto reproduzível do SponsorBlock, com amostragem determinística por prefixos SHA-256 e cache dos dados; (ii) a comparação controlada de três representações congeladas (áudio, transcrição e imagem) com a mesma cabeça temporal leve; (iii) tratamento de vídeos não ingleses por tradução com Whisper; (iv) avaliação por janela e por segmento, com teste externo fixo e validação cruzada de 5 folds por canal; (v) análise de erros e de idioma.
+As contribuições são: (i) um subconjunto reproduzível do SponsorBlock, com amostragem determinística por prefixos SHA-256 e cache dos dados; (ii) a comparação controlada de três representações congeladas (áudio, transcrição e imagem) com a mesma cabeça temporal leve; (iii) avaliação por janela e por segmento, com teste externo fixo e validação cruzada de 5 folds por canal; (iv) análise de erros e de idioma.
 
 \section{Dados}
 
@@ -192,11 +192,41 @@ As principais limitações são: (i) teste externo com apenas 18 vídeos; (ii) u
 
 Como trabalhos futuros, recomenda-se: repetir os experimentos com mais seeds e vídeos; usar um encoder multilíngue de frases no lugar do CLIP textual para reduzir o ruído de tradução; explorar adaptadores ou fine-tuning leve de CLIP/Whisper; melhorar a decodificação com Viterbi/CRF e refinamento de fronteiras; e avaliar a generalização para comerciais de TV e outros domínios.
 
+\section{Reprodução}
+
+Os vídeos brutos não são redistribuídos; as anotações do SponsorBlock seguem a licença CC BY-NC-SA 4.0. Para quem quiser pular o download dos vídeos e a extração de features, os artefatos de dados e os caches de features estão disponíveis em \url{https://drive.google.com/drive/folders/1PaOgRB94T5vCho89FExqlsceRRTThXpG}.
+
+As versões usadas foram:
+
+\begin{itemize}
+    \item \textbf{Ambiente:} Python 3.13.5; PyTorch 2.13.0+cu130; torchvision 0.28.0; torchaudio 2.11.0; CUDA 13.0; driver NVIDIA 615.71.09; GPU NVIDIA GeForce RTX 2050 (4 GB).
+    \item \textbf{Features e dados:} transformers 5.14.1 (CLIP ViT-B/32 e Whisper small); librosa 1.0.0; soundfile 0.14.0; NumPy 2.5.2; pandas 2.3.3; PyArrow 24.0.0; Pillow 12.3.0.
+    \item \textbf{Treinamento e avaliação:} scikit-learn 1.9.0; matplotlib 3.11.1; seaborn 0.13.2; tqdm 4.70.0.
+    \item \textbf{Download e transcrição:} yt-dlp 2026.11.23; faster-whisper 1.2.1; CTranslate2 4.9.1; cuBLAS 12.9.3.13; cuDNN 9.28.1.4; FFmpeg 9.0.2.
+    \item \textbf{Notebook:} IPython 9.17.0; ipykernel 7.3.0; nbformat 5.11.1; nbconvert 7.17.2.
+\end{itemize}
+
+O CTranslate2/faster-whisper usa bibliotecas CUDA 12 (cuBLAS/cuDNN), enquanto o PyTorch usa CUDA 13; as duas famílias aparecem porque foram necessárias no ambiente.
+
+Para instalar as dependências Python:
+
+\begin{verbatim}
+pip install torch==2.13.0 torchvision==0.28.0 torchaudio==2.11.0 \
+  --index-url https://download.pytorch.org/whl/cu130
+pip install \
+  transformers==5.14.1 librosa==1.0.0 soundfile==0.14.0 \
+  numpy==2.5.2 pandas==2.3.3 pyarrow==24.0.0 Pillow==12.3.0 \
+  scikit-learn==1.9.0 matplotlib==3.11.1 seaborn==0.13.2 tqdm==4.70.0 \
+  yt-dlp==2026.11.23 faster-whisper==1.2.1 ctranslate2==4.9.1 \
+  nvidia-cublas-cu12==12.9.3.13 nvidia-cudnn-cu12==9.28.1.4 \
+  ipython==9.17.0 ipykernel==7.3.0 nbformat==5.11.1 nbconvert==7.17.2
+\end{verbatim}
+
+O FFmpeg 9.0.2 é uma dependência de sistema e deve ser instalado separadamente.
+
 \section{Conclusão}
 
 O trabalho construiu um pipeline reproduzível para detecção temporal de patrocínios, comparou três representações congeladas e avaliou o desempenho por janela e por segmento com teste externo fixo e validação cruzada de 5 folds por canal. O modelo multimodal A+T+V foi o melhor em F1 de janela, AP e F1 de segmento; o modelo A teve o menor erro de fronteira; T ficou em segundo lugar em janela/AP; e V foi o bloco isolado mais fraco. Os resultados são promissores, mas limitados pelo tamanho do teste, por uma única seed, pela variabilidade entre folds, pelo ruído das anotações e das traduções e pela imprecisão das fronteiras.
-
-O notebook executado, as anotações, os manifestos, as features em cache, as predições, as tabelas e as figuras estão organizados em \texttt{TrabFinal/}, permitindo reproduzir a análise. Os vídeos brutos não são redistribuídos; as anotações do SponsorBlock seguem a licença CC BY-NC-SA 4.0.
 
 \section{Referências}
 
