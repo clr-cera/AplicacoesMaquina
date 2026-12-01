@@ -359,23 +359,6 @@ SCC0233 · Aplicações de Aprendizado de Máquina e Mineração de Dados
 
 ---
 
-## Análise de erros
-
-<div class="columns">
-<div style="flex:1.55; align-self:center">
-<img src="../outputs/figures/evaluation_timelines.png" width="640">
-</div>
-<div style="flex:1; font-size:23px">
-<ul>
-<li>Melhores vídeos: <strong>F1 = 1,0</strong>; piores: <strong>F1 = 0,0</strong>.</li>
-<li>Erros se concentram em <strong>fronteiras</strong> e anúncios curtos.</li>
-<li>Fronteiras: MAE <strong>6,78 ± 1,49 s</strong> (A+T+V, média 5 folds).</li>
-</ul>
-</div>
-</div>
-
----
-
 ## Limitações e próximos passos
 
 <div class="columns">
