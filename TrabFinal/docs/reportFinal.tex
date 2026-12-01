@@ -60,10 +60,8 @@ vídeos e 49.626 segmentos brutos.
 Os filtros do projeto foram: categoria \texttt{sponsor}, \texttt{actionType=skip}, votos $\geq$ 5 e
 duração entre 5 e 30 minutos. Após a filtragem e a junção de segmentos sobrepostos, restaram 277
 segmentos em 248 vídeos candidatos, totalizando 68,91 horas. Os metadados de canal, duração e
-disponibilidade foram obtidos com \texttt{yt-dlp}. A seleção percorreu os candidatos em ordem
-determinística, descartou vídeos indisponíveis e aplicou limite de três vídeos por canal. O recorte
-final tem 120 vídeos, 101 canais e 33,48 horas; 7 vídeos estavam indisponíveis e 7 foram descartados
-pelo limite por canal.
+disponibilidade foram obtidos com \texttt{yt-dlp}. A seleção percorreu os candidatos, descartou vídeos indisponíveis e aplicou limite de três vídeos por canal. O recorte
+final tem 120 vídeos, 101 canais e 33,48 horas.
 
 A Tabela~\ref{tab:dados} resume o recorte. A avaliação usa um \textbf{teste externo fixo} com 15\%
 dos canais: 18 vídeos, 15 canais e 5,03 horas. Os 85\% restantes são divididos em \textbf{5 folds no
@@ -71,8 +69,8 @@ nível de canal}; em cada fold, quatro folds formam o treino e um forma a valida
 vídeos de treino e 19--22 de validação. O teste externo nunca participa do treino, do ajuste do
 scaler, do early stopping ou do ajuste de decodificação.
 
-O conjunto é multilíngue: 76 vídeos em inglês (21,24 h) e 44 em outros idiomas (12,24 h),
-principalmente russo (33 vídeos, 8,99 h), francês (5), espanhol (3), alemão (2) e polonês (1).
+O conjunto é multilíngue: 76 vídeos em inglês e 44 em outros idiomas,
+contendo russo (33), francês (5), espanhol (3), alemão (2) e polonês (1).
 
 \begin{table}[htbp]
 \centering
@@ -112,8 +110,7 @@ Modelos treinados & 20 (4 configurações $\times$ 5 folds) \\
 As anotações são colaborativas e podem conter ruído, segmentos faltantes e fronteiras imprecisas. O
 filtro de votos $\ge$ 5 reduz parte desse ruído, mas não o elimina. A classe positiva é minoritária:
 6,30\% das janelas de 2 s são positivas. A Figura~\ref{fig:eda} mostra a distribuição de durações e
-a prevalência de patrocínio. Os segmentos variam de poucos segundos a mais de três minutos, o que
-motiva o uso de duração mínima, suavização e ajuste de fronteira na decodificação.
+a prevalência de patrocínio. Os segmentos variam de poucos segundos a mais de três minutos.
 
 Para o bloco textual, os 76 vídeos em inglês reutilizam as transcrições originais; os 44 vídeos não
 ingleses foram traduzidos para inglês com Whisper small usando \texttt{task=translate}. A análise de
@@ -177,23 +174,23 @@ com 128 unidades ocultas por direção e dropout de 0,2. A saída passa por \tex
 camada linear que produz um logit por janela.
 
 O treino usa chunks de 256 janelas com passo de 128; a validação e o teste usam a sequência completa
-de cada vídeo. A perda é a entropia cruzada binária com logits, ponderada pela classe positiva e
-mascarada nas posições de padding. Foi usado AdamW com learning rate $10^{-3}$, weight decay
+de cada vídeo. A perda é a entropia cruzada binária com logits, ponderada pela classe positiva. 
+Foi usado AdamW com learning rate $10^{-3}$, weight decay
 $10^{-4}$, no máximo 30 épocas e early stopping com paciência 5 baseado no F1 de janela da validação
 de cada fold. A seed foi 42. Foram treinados \textbf{20 modelos} (A, T, V e A+T+V em 5 folds).
 
 \subsection{Decodificação e métricas}
 
 As probabilidades por janela foram convertidas em segmentos por suavização temporal, limiar com
-histerese opcional, duração mínima, junção de lacunas pequenas e deslocamento de fronteira. Os
+histerese, duração mínima, junção de lacunas pequenas e deslocamento de fronteira. Os
 parâmetros foram ajustados somente na validação de cada fold, em duas etapas: primeiro suavização,
 limiar e histerese; depois duração mínima, junção de lacunas e deslocamento de fronteira. O teste
-externo foi avaliado com a configuração congelada de cada fold.
+externo foi avaliado com a melhor configuração de cada fold.
 
-As métricas de janela foram F1 (limiar 0,5) e Average Precision (AP), calculadas sobre todas as
-janelas do teste externo. As métricas de segmento foram precisão, recall e F1 com correspondência
-um-para-um e IoU $\geq$ 0,5, além do erro médio absoluto de fronteira (início e fim) nos pares
-correspondidos. Foram calculados intervalos bootstrap por fold e a tabela principal resume média e
+As métricas de janela foram F1 (threshold 0,5) e Average Precision (AP), calculadas sobre todas as
+janelas do teste externo. As métricas de segmento foram F1 com IoU $\geq$ 0,5 e erro 
+médio absoluto de fronteira (início e fim) nos pares
+correspondidos. Foram calculados média e
 desvio-padrão entre os 5 folds. Também foram analisadas sensibilidade ao IoU (0,3, 0,5 e 0,7) e F1
 por grupo de idioma na fold representativa. Como referência, um classificador aleatório tem F1 de
 janela em torno de 0,06--0,12 e AP $\approx$ 0,063, dado que 6,3\% das janelas são positivas.
@@ -252,21 +249,30 @@ A+T+V & \textbf{0,694 $\pm$ 0,087} & \textbf{0,836 $\pm$ 0,021} & \textbf{0,645 
 \label{fig:treino}
 \end{figure}
 
-A variabilidade entre folds é relevante: o F1 de segmento de A+T+V varia de 0,566 a 0,774, com
-desvio-padrão 0,120. Assim, a média deve ser lida junto com o desvio e não há teste pareado de
-significância entre configurações. A+T+V é claramente melhor que V e A em F1 de segmento, mas a
-diferença para T é menos estável. A tem o menor erro de fronteira, enquanto T tem o maior; isso
-sugere que T localiza o anúncio com boa janela, mas suas fronteiras são menos precisas.
+A variabilidade entre folds é relevante: o F1 de segmento de A+T+V varia de 0,510 a 0,756, com
+desvio-padrão 0,120, e assim não há significância estatística sobre ele ser maior do que o valor para T. 
+A tem o menor erro de fronteira, enquanto T tem o maior, o que
+sugere que T localiza o anúncio, mas suas fronteiras são menos precisas.
+
+O baseline de palavras-chave foi implementado como um detector heurístico, sem treinamento, sobre as
+transcrições em inglês. Para cada janela de 2 s, o texto dos segmentos de transcrição que se sobrepõem
+a uma janela de contexto de 10 s (centro $\pm$ 5 s) foi concatenado, convertido para minúsculas e
+comparado, por correspondência literal de substring, com uma lista de expressões típicas de patrocínio (por
+exemplo, \texttt{sponsored by}, \texttt{use code}, \texttt{link in the description} e \texttt{free
+trial}). Cada ocorrência gerou um segmento candidato de 65 s, de 5 s antes até 60 s depois do centro,
+recortado aos limites do vídeo. Para as métricas de segmento,
+aplicou-se o mesmo pareamento de IoU $\geq$ 0,5 usado nos demais modelos. A correspondência
+é literal e não trata flexões, pontuação ou variações de redação, o que limita o baseline. Já a regressão logística por janela usou as features
+A+T+V, teve o parâmetro de regularização $\alpha$ ajustado na validação de cada fold e não utilizou
+contexto temporal: cada janela foi classificada independentemente.
 
 A Tabela~\ref{tab:baselines} compara o modelo principal com os dois baselines simples. O detector de palavras-chave, sem
 treinamento, obteve F1 de janela 0,359, mas AP 0,169 e F1 de segmento 0,171, com erro de fronteira
-26,14 s; ele gera muitos falsos positivos e falsos negativos. A regressão logística por janela, sem
+26,14 s. A regressão logística por janela, sem
 contexto temporal, teve AP 0,358, melhor que o baseline de palavras-chave, mas baixa precisão e F1
 de segmento 0,188, com erro de fronteira 11,85 $\pm$ 2,63 s. A+T+V superou ambos em todas as
 métricas, especialmente no F1 de segmento e no erro de fronteira, indicando que o contexto temporal
 e a fusão multimodal agregam valor.
-
-\newpage
 
 \begin{table}[htbp]
 \centering
@@ -286,17 +292,9 @@ A+T+V (BiGRU) & \textbf{0,694 $\pm$ 0,087} & \textbf{0,836 $\pm$ 0,021} & \textb
 
 As ablações na fold representativa 1 de A+T+V, escolhida por ter F1 de segmento mediano entre os 5
 folds, mostram que a suavização \texttt{ma7} melhorou o F1 de segmento de 0,6538 (sem suavização)
-para 0,7200. A sensibilidade ao IoU caiu de 0,76 (IoU 0,3) para 0,72 (IoU 0,5) e 0,52 (IoU 0,7),
-indicando que as fronteiras ainda são o principal gargalo. No teste dessa fold, vídeos em inglês
+para 0,7200. A sensibilidade ao IoU caiu de 0,76 (IoU 0,3) para 0,72 (IoU 0,5) e 0,52 (IoU 0,7). No teste dessa fold, vídeos em inglês
 tiveram F1 de segmento 0,7692, contra 0,5455 em vídeos não ingleses, consistente com o ruído das
 traduções.
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\textwidth]{../outputs/figures/evaluation_timelines.png}
-\caption{Exemplos de linhas do tempo no teste: probabilidade suavizada, segmentos reais (verde) e preditos (vermelho), para a fold representativa 1 de A+T+V.}
-\label{fig:timelines}
-\end{figure}
 
 A análise de erros mostra que os melhores vídeos têm F1 1,0 e os piores têm F1 0,0, com falsos
 positivos e falsos negativos concentrados em trechos de fronteira e em anúncios curtos. O modelo V
@@ -309,32 +307,21 @@ Os resultados confirmam que é possível detectar patrocínios com backbones con
 temporal leve. A+T+V foi a melhor configuração geral, o que indica que áudio, texto e imagem são
 complementares. O bloco T foi o segundo melhor em janela e AP, coerente com o fato de patrocínios
 frequentemente conterem marcadores verbais explícitos (``este vídeo é patrocinado por'', ``use o
-cupom'', ``link na descrição''). O bloco visual isolado foi fraco, provavelmente porque o CLIP foi
-treinado para alinhamento imagem--texto e não para reconhecer logotipos ou produtos em frames de 1
-fps. O áudio A teve o menor erro de fronteira, mas menor F1 de segmento que A+T+V.
-
-A validação cruzada de 5 folds reduziu a dependência de um único split e permitiu estimar a
-variabilidade entre folds. Ainda assim, o teste externo tem apenas 18 vídeos e foi usada uma única
-seed; os desvios-padrão são altos o suficiente para exigir cautela. Não foi feito um teste pareado
-de significância entre os modelos.
+cupom'', ``link na descrição''). O bloco visual isolado foi fraco, possivelmente por não ser descriminativo no contexto de anúncios no YouTube. 
+O áudio A teve o menor erro de fronteira, mas menor F1 de segmento que A+T+V.
 
 A comparação com a literatura de comerciais de TV [4, 5, 6, 7] deve ser qualitativa. Aqueles
 trabalhos usam datasets, definições de anúncio e métricas diferentes; além disso, o SponsorBlock
 representa patrocínios inseridos pelo criador, não comerciais de emissoras. O uso de CLIP [3] e
 Whisper [2] é a principal diferença em relação aos métodos clássicos, que costumam usar features de
-áudio/vídeo desenhadas manualmente e modelos como HMM/Viterbi ou CNNs treinadas de ponta a ponta.
+áudio/vídeo desenhadas manualmente e modelos como CNNs treinadas de ponta a ponta.
 
-As principais limitações são: (i) teste externo com apenas 18 vídeos; (ii) uma única seed; (iii)
-variabilidade entre folds; (iv) ruído nas anotações colaborativas do SponsorBlock; (v) ruído de
-tradução para os 44 vídeos não ingleses; (vi) amostragem visual de 1 fps; (vii) ausência de
-fine-tuning dos backbones; (viii) fronteiras imprecisas; (ix) comparação não pareada por número de
-parâmetros, já que A+T+V tem entrada 384 e os unimodais 128. Os resultados devem ser lidos como
-evidência preliminar, não como estimativa de desempenho em produção.
+As principais limitações são: (i) teste com apenas 18 vídeos; (ii) alta variabilidade entre folds; 
+(iii) ruído de tradução para os 44 vídeos não ingleses; (iv) uso de modelos small devido a limitações de recursos computacionais.
 
-Como trabalhos futuros, recomenda-se: repetir os experimentos com mais seeds e vídeos; usar um
-encoder multilíngue de frases no lugar do CLIP textual para reduzir o ruído de tradução; explorar
-adaptadores ou fine-tuning leve de CLIP/Whisper; melhorar a decodificação com Viterbi/CRF e
-refinamento de fronteiras; e avaliar a generalização para comerciais de TV e outros domínios.
+Como trabalhos futuros, recomenda-se: repetir os experimentos com mais vídeos; usar um
+encoder multilíngue de frases no lugar do CLIP textual para reduzir o ruído de tradução; 
+e utilizar modelos de embedding com mais parâmetros do que as versões small utilizadas.
 
 \section{Reprodução}
 

@@ -344,7 +344,7 @@ SCC0233 · Aplicações de Aprendizado de Máquina e Mineração de Dados
 <div>
 <h3>Suavização</h3>
 <p>sem suavização: 0,654</p>
-<p><strong>mediana +-3: 0,720</strong></p>
+<p><strong>ma7 (média móvel ±3): 0,720</strong></p>
 
 <h3>IoU para match</h3>
 <p>0,3: 0,760 · 0,5: 0,720 · 0,7: 0,520</p>
