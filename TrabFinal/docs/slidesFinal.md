@@ -3,7 +3,7 @@ marp: true
 theme: default
 size: 16:9
 paginate: true
-footer: 'SCC0233 · Clara Ernesto de Carvalho · Rosé Pine'
+footer: 'SCC0233 · Clara Ernesto de Carvalho'
 ---
 
 <style>
@@ -237,14 +237,12 @@ SCC0233 · Aplicações de Aprendizado de Máquina e Mineração de Dados
 <ul>
 <li>Salto automático de anúncios</li>
 <li>Medição de audiência</li>
-<li>Verificação de contratos</li>
-<li>Indexação por trechos</li>
 </ul>
 </div>
 <div class="card">
 <h3>Escopo</h3>
 <p><strong>Anúncio</strong> = segmento da categoria <code>sponsor</code> do SponsorBlock: patrocínio dentro do conteúdo.</p>
-<p class="small">Não são anúncios de plataforma (pre-roll/mid-roll do YouTube).</p>
+<p class="small">Não são anúncios da plataforma.</p>
 </div>
 </div>
 
@@ -269,7 +267,7 @@ SCC0233 · Aplicações de Aprendizado de Máquina e Mineração de Dados
 <p><span class="badge">sponsor</span><span class="badge">votos ≥ 5</span><span class="badge">5–30 min</span></p>
 <p><strong>Teste externo:</strong> 18 vídeos / 15 canais.</p>
 <p><strong>5 folds</strong> por canal no restante (80–83 treino / 19–22 validação).</p>
-<p class="small">76 vídeos em inglês · 44 traduzidos para inglês com Whisper small.</p>
+<p class="small">76 vídeos em inglês e 44 traduzidos para inglês com Whisper small.</p>
 </div>
 </div>
 
@@ -306,15 +304,11 @@ SCC0233 · Aplicações de Aprendizado de Máquina e Mineração de Dados
 ## Protocolo experimental
 
 - **20 modelos:** A, T, V, A+T+V em **5 folds por canal**.
-- **Teste externo fixo:** 18 vídeos, nunca usados em treino, scaler ou tuning.
-- **Treino:** BCE ponderada (`pos_weight = 10`), AdamW, early stopping na validação de cada fold.
-- **Decodificação:** ajustada na validação de cada fold; teste externo avaliado uma vez.
+- **Teste externo fixo:** 18 vídeos não usados em treino.
+- **Treino:** BCE ponderada (`pos_weight = 10`), early stopping na validação de cada fold.
+- **Decodificação:** otimizado na validação de cada fold.
 - **Métricas:** média ± desvio sobre 5 folds; F1/AP por janela; F1 de segmento (IoU ≥ 0,5); erro de fronteira.
 - **Referência aleatória:** F1 de janela ≈ 0,06–0,12; AP ≈ 0,063.
-
-<div class="small" style="margin-top:16px">
-Teste externo: 18 vídeos · 5 folds no restante · Seed 42 · 120.341 janelas
-</div>
 
 ---
 
@@ -329,8 +323,18 @@ Teste externo: 18 vídeos · 5 folds no restante · Seed 42 · 120.341 janelas
 </table>
 
 - **A+T+V**: melhor F1 de janela, AP e F1 de segmento.
-- **A**: menor erro de fronteira; **T**: segundo em janela/AP; **V**: mais fraco.
-- Média ± desvio sobre **5 folds**; a variabilidade entre folds é relevante.
+- **A**: menor erro de fronteira; **T**: segundo em janela/AP.
+
+---
+
+## Baselines adicionais
+
+<table style="font-size:1.0em">
+<tr><th>Método</th><th>F1 janela</th><th>AP</th><th>F1 segmento</th><th>MAE fronteira</th></tr>
+<tr><td>Palavras-chave</td><td>0,359</td><td>0,169</td><td>0,171</td><td>26,14 s</td></tr>
+<tr><td>LogReg (janela)</td><td>0,268 ± 0,010</td><td>0,358 ± 0,020</td><td>0,188 ± 0,033</td><td>11,85 ± 2,63 s</td></tr>
+<tr><td><strong>A+T+V</strong></td><td><strong>0,694 ± 0,087</strong></td><td><strong>0,836 ± 0,021</strong></td><td><strong>0,645 ± 0,120</strong></td><td><strong>6,78 ± 1,49 s</strong></td></tr>
+</table>
 
 ---
 
@@ -340,16 +344,16 @@ Teste externo: 18 vídeos · 5 folds no restante · Seed 42 · 120.341 janelas
 <div>
 <h3>Suavização</h3>
 <p>sem suavização: 0,654</p>
-<p><strong>ma7: 0,720</strong></p>
+<p><strong>mediana +-3: 0,720</strong></p>
 
-<h3>IoU mínimo</h3>
+<h3>IoU para match</h3>
 <p>0,3: 0,760 · 0,5: 0,720 · 0,7: 0,520</p>
 </div>
 <div>
 <h3>F1 de segmento</h3>
 <p>Inglês: <strong>0,769</strong></p>
 <p>Não inglês: <strong>0,545</strong></p>
-<p class="small">Fold representativa; a tradução do Whisper small viabiliza T multilíngue, mas adiciona ruído.</p>
+<p class="small">A tradução do Whisper small viabiliza T multilíngue, mas ainda não alcança a mesma performance.</p>
 </div>
 </div>
 
@@ -378,21 +382,17 @@ Teste externo: 18 vídeos · 5 folds no restante · Seed 42 · 120.341 janelas
 <div class="card">
 <h3>Limitações</h3>
 <ul>
-<li>Teste de 18 vídeos e 1 seed; variabilidade entre folds</li>
-<li>Ruído nas anotações do SponsorBlock</li>
-<li>Ruído de tradução</li>
-<li>1 fps e sem fine-tuning</li>
-<li>Fronteiras imprecisas</li>
+<li>Teste pequeno (18 vídeos)</li>
+<li>CLIP foi treinado majoritariamente em inglês</li>
+<li>Modelos small devido a recursos computacionais</li>
 </ul>
 </div>
 <div class="card">
 <h3>Próximos passos</h3>
 <ul>
-<li>Mais seeds e vídeos</li>
+<li>Utilizar mais vídeos</li>
 <li>Encoder multilíngue de frases</li>
-<li>Fine-tuning leve / adaptadores</li>
-<li>Viterbi/CRF e refinamento de fronteiras</li>
-<li>Avaliação em comerciais de TV</li>
+<li>Utilizar versões com mais parâmetros dos modelos citados</li>
 </ul>
 </div>
 </div>
@@ -403,9 +403,8 @@ Teste externo: 18 vídeos · 5 folds no restante · Seed 42 · 120.341 janelas
 
 - É possível detectar patrocínios com **features congeladas + cabeça temporal leve**.
 - **A+T+V** é melhor em janela, AP e F1 de segmento; **A** tem a menor fronteira; **T** é segundo em janela/AP; **V** é o mais fraco.
-- **5 folds por canal** dão estimativas mais robustas, mas o teste ainda tem 18 vídeos.
-- Tradução viabiliza T multilíngue, mas impõe limites claros.
-- Notebook, dados, predições, tabelas e figuras reproduzíveis em `TrabFinal/`.
+- Baselines de palavras-chave e LogReg ficaram bem abaixo (F1 de segmento 0,171 e 0,188).
+- Tradução viabiliza T multilíngue, mas não mantém performance.
 
 <div class="center" style="margin-top:30px">
 <h2>Obrigada!</h2>
